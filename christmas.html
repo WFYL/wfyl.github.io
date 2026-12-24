@@ -344,6 +344,12 @@ body.tree-full .full-bar{display:flex}
 .game-overlay.hide{opacity:0;pointer-events:none}
 .game-overlay h3{font-size:clamp(20px,3vw,28px);color:var(--gold)}
 .game-overlay p{font-size:13px;color:#bdd4e4;max-width:420px;padding:0 16px}
+.revive-wrap{display:none;flex-direction:column;align-items:center;gap:8px}
+.revive-wrap.show{display:flex}
+.revive-tip{
+  font-size:14px;font-weight:700;letter-spacing:.12em;color:var(--gold);
+  text-shadow:0 0 14px rgba(255,216,132,.55);
+}
 .game-keys{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px;font-size:12px;color:var(--muted)}
 .game-keys span{padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:rgba(110,243,255,.05)}
 .snake-pad{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:14px}
@@ -458,6 +464,10 @@ body.tree-full .full-bar{display:flex}
         <h3 id="snakeTitle">圣诞贪吃虫</h3>
         <p id="snakeText">按 ↑ ↓ ← → 或下方按钮控制小蛇，地图上同时有 10 份圣诞美味，吃到立刻补充，连击越高分越高。</p>
         <button class="btn btn-primary" id="snakeStart" type="button">✦ 开始游戏</button>
+        <div class="revive-wrap" id="reviveWrap">
+          <button class="btn btn-ghost" id="snakeRevive" type="button">✦ 原地复活（保留长度）</button>
+          <div class="revive-tip">再来一次!!!!!!</div>
+        </div>
       </div>
     </div>
     <div class="snake-pad" aria-label="方向控制">
@@ -1446,6 +1456,7 @@ body.tree-full .full-bar{display:flex}
 
   const DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
   const S = { running:false, snake:[], dir:[1,0], queue:[], foods:[], score:0, eaten:0, combo:0, comboT:0, step:140, acc:0, last:0 };
+  let loopToken = 0;
 
   function hud(){
     $('sScore').textContent = S.score;
@@ -1468,23 +1479,54 @@ body.tree-full .full-bar{display:flex}
   function fillFoods(){
     while(S.foods.length < FOOD_COUNT) spawnFood();
   }
+  // 按蛇形路径放置指定长度的蛇身，保证复活后长度不变且不重叠、不出界
+  function placeSnake(len){
+    const body = [];
+    let x = 8, y = 6, stepX = -1;
+    for(let i = 0; i < Math.min(len, COLS * ROWS); i++){
+      body.push({ x, y });
+      const nx = x + stepX;
+      if(nx < 0 || nx >= COLS){ y -= 1; if(y < 0) y = ROWS - 1; stepX = -stepX; }
+      else x = nx;
+    }
+    return body;
+  }
   function start(){
     S.running = true;
-    S.snake = [{x:7,y:6},{x:6,y:6},{x:5,y:6}];
+    S.snake = placeSnake(3);
     S.dir = [1,0]; S.queue = []; S.foods = [];
     S.score = 0; S.eaten = 0; S.combo = 0; S.comboT = 0;
     S.step = 140; S.acc = 0; S.last = performance.now();
     fillFoods(); hud();
+    $('reviveWrap').classList.remove('show');
     $('snakeOverlay').classList.add('hide');
     $('snakeStart').textContent = '✦ 再来一局';
-    requestAnimationFrame(loop);
+    const token = ++loopToken;
+    requestAnimationFrame(now => loop(now, token));
+  }
+  function revive(){
+    if(S.running) return;
+    const len = S.snake.length;
+    S.running = true;
+    S.snake = placeSnake(len);
+    S.dir = [1,0]; S.queue = []; S.foods = [];
+    S.combo = 0; S.comboT = 0;
+    S.step = Math.max(92, S.step);
+    S.acc = 0; S.last = performance.now();
+    fillFoods(); hud();
+    $('reviveWrap').classList.remove('show');
+    $('snakeOverlay').classList.add('hide');
+    if(window.__xmas) window.__xmas.toast('✦ 已原地复活 · 长度 ' + len + ' 保持不变');
+    const token = ++loopToken;
+    requestAnimationFrame(now => loop(now, token));
   }
   function finish(){
     S.running = false;
     if(S.score > best){ best = S.score; try{ localStorage.setItem(BEST_KEY, String(best)); }catch(e){} }
     hud();
     $('snakeTitle').textContent = S.score >= 100 ? '圣诞好运满格 ★' : '本局结束';
-    $('snakeText').textContent = `得分 ${S.score} · 长度 ${S.snake.length} · 最高 ${best}。按方向键或点击按钮再来一局。`;
+    $('snakeText').textContent = `得分 ${S.score} · 长度 ${S.snake.length} · 最高 ${best}。复活可保留当前长度继续冲分。`;
+    $('reviveWrap').classList.add('show');
     $('snakeOverlay').classList.remove('hide');
     if(S.score >= 100 && window.__xmas){
       window.__xmas.celebrate();
@@ -1492,7 +1534,7 @@ body.tree-full .full-bar{display:flex}
     }
   }
   function turn(d){
-    if(!S.running) start();
+    if(!S.running) revive();
     const last = S.queue.length ? S.queue[S.queue.length - 1] : S.dir;
     if(d[0] === -last[0] && d[1] === -last[1]) return;
     if(S.queue.length < 2) S.queue.push(d);
@@ -1518,6 +1560,7 @@ body.tree-full .full-bar{display:flex}
     btn.addEventListener('click', () => turn(DIRS[btn.dataset.dir]));
   });
   $('snakeStart').addEventListener('click', start);
+  $('snakeRevive').addEventListener('click', revive);
 
   function drawBoard(){
     const bg = g.createLinearGradient(0, 0, 0, H);
@@ -1625,8 +1668,8 @@ body.tree-full .full-bar{display:flex}
     drawFood(performance.now());
     drawSnake();
   }
-  function loop(now){
-    if(!S.running) return;
+  function loop(now, token){
+    if(!S.running || token !== loopToken) return;
     const dt = Math.min(80, now - S.last); S.last = now;
     if(S.comboT > 0){ S.comboT -= dt; if(S.comboT <= 0 && S.combo){ S.combo = 0; hud(); } }
     S.acc += dt;
@@ -1657,7 +1700,7 @@ body.tree-full .full-bar{display:flex}
       }
     }
     draw();
-    requestAnimationFrame(loop);
+    requestAnimationFrame(t => loop(t, token));
   }
   S.snake = [{x:7,y:6},{x:6,y:6},{x:5,y:6}];
   fillFoods(); hud(); draw();
