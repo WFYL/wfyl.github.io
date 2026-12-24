@@ -199,22 +199,6 @@ h1.title .line2{
 .sec-title{font-size:clamp(28px,3.6vw,46px);font-weight:700;letter-spacing:.01em;margin-bottom:12px}
 .sec-title em{font-style:normal;color:var(--cyan)}
 .sec-desc{color:var(--muted);max-width:620px;font-size:15px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
-.card{
-  position:relative;padding:28px 26px;border:1px solid var(--line);border-radius:14px;
-  background:linear-gradient(160deg,rgba(12,32,48,.75),rgba(5,14,24,.75));
-  backdrop-filter:blur(8px);overflow:hidden;transition:.3s;
-}
-.card::after{
-  content:"";position:absolute;top:0;left:0;right:0;height:1px;
-  background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:.35;transition:.3s;
-}
-.card:hover{transform:translateY(-6px);border-color:rgba(110,243,255,.5);box-shadow:0 18px 44px rgba(0,0,0,.35),0 0 30px rgba(110,243,255,.1)}
-.card:hover::after{opacity:1}
-.card .num{font-family:var(--mono);font-size:11px;color:var(--mint);letter-spacing:.18em;margin-bottom:18px}
-.card .ico{width:42px;height:42px;margin-bottom:16px;color:var(--cyan)}
-.card h3{font-size:19px;margin-bottom:10px}
-.card p{color:var(--muted);font-size:14px}
 /* 许愿面板 */
 .wish-panel{
   margin-top:34px;padding:clamp(22px,3vw,34px);border:1px solid var(--line);border-radius:16px;
@@ -351,7 +335,8 @@ body.tree-full .full-bar{display:flex}
 .game-hud b{color:var(--cyan);font-size:16px;margin-left:6px}
 .game-hud .score-gold b{color:var(--gold)}
 .game-view{position:relative;width:100%;aspect-ratio:2/1;min-height:240px;border-radius:12px;overflow:hidden;border:1px solid rgba(110,243,255,.18);background:#040d17}
-#gameCanvas{display:block;width:100%;height:100%;touch-action:none;cursor:none}
+#gameCanvas,#snakeCanvas{display:block;width:100%;height:100%;touch-action:none}
+#gameCanvas{cursor:none}
 .game-overlay{
   position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:12px;text-align:center;background:rgba(4,12,20,.72);backdrop-filter:blur(4px);transition:opacity .3s;
@@ -361,6 +346,14 @@ body.tree-full .full-bar{display:flex}
 .game-overlay p{font-size:13px;color:#bdd4e4;max-width:420px;padding:0 16px}
 .game-keys{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px;font-size:12px;color:var(--muted)}
 .game-keys span{padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:rgba(110,243,255,.05)}
+.snake-pad{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:14px}
+.pad-row{display:flex;gap:6px}
+.pad-btn{
+  width:44px;height:36px;border-radius:8px;cursor:pointer;font-size:16px;
+  color:var(--cyan);background:rgba(110,243,255,.07);border:1px solid var(--line);
+  transition:.2s;user-select:none;-webkit-user-select:none;
+}
+.pad-btn:hover,.pad-btn:active{background:rgba(110,243,255,.22);color:#fff;border-color:var(--cyan)}
 /* 响应式 */
 @media(max-width:860px){
   .nav-links a{display:none}
@@ -447,35 +440,36 @@ body.tree-full .full-bar{display:flex}
 <main>
 <section class="section" id="nodes">
   <div class="sec-head">
-    <div class="sec-kicker">节点 01 // 当科技遇见奇迹</div>
-    <h2 class="sec-title">当<em>科技</em>遇见<em>圣诞</em></h2>
-    <p class="sec-desc">没有外部依赖，纯原生实时三维投影与粒子光效；每一颗光点、每一条轨道，都在浏览器里即时运算。</p>
+    <div class="sec-kicker">节点 01 // 圣诞贪吃虫</div>
+    <h2 class="sec-title">驯鹿<em>贪吃虫</em></h2>
+    <p class="sec-desc">用键盘方向键控制圣诞小蛇，吃掉礼物与金星让自己变长，别撞到雪墙或自己；每吃满 5 份礼物就为圣诞树点亮一波烟花。</p>
   </div>
-  <div class="cards">
-    <article class="card">
-      <div class="num">01 / 三维渲染</div>
-      <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6">
-        <path d="M24 5 8 14v20l16 9 16-9V14L24 5Z"/><path d="M8 14l16 9 16-9M24 23v20"/><circle cx="24" cy="23" r="3" fill="currentColor"/>
-      </svg>
-      <h3>实时 3D 树冠</h3>
-      <p>多层枝干与 3000+ 细密针叶按深度排序投影，可自由拖拽旋转、滚轮缩放，每一帧都真实立体。</p>
-    </article>
-    <article class="card">
-      <div class="num">02 / 光电灯效</div>
-      <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6">
-        <circle cx="24" cy="24" r="6"/><path d="M24 4v8M24 36v8M4 24h8M36 24h8M10 10l6 6M32 32l6 6M38 10l-6 6M16 32l-6 6"/>
-      </svg>
-      <h3>光电粒子系统</h3>
-      <p>冰蓝、流金、极光绿彩灯呼吸闪烁，螺旋数据光流沿树身攀升，全息基座与环形轨道交织出未来氛围。</p>
-    </article>
-    <article class="card">
-      <div class="num">03 / 心愿节点</div>
-      <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6">
-        <path d="M12 34a8 8 0 0 1 .8-15.9A12 12 0 0 1 36 21a7 7 0 0 1 0 13H12Z"/><path d="M20 28h8M24 24v8"/>
-      </svg>
-      <h3>云端心愿节点</h3>
-      <p>写下祝福即可化作一颗发光心愿球挂在 3D 圣诞树上，并自动保存在本机浏览器，刷新后依旧亮着。</p>
-    </article>
+  <div class="game-panel">
+    <div class="game-hud">
+      <span>得分<b id="sScore">0</b></span>
+      <span class="score-gold">最高<b id="sBest">0</b></span>
+      <span>长度<b id="sLen">3</b></span>
+      <span>礼物<b id="sGifts">0</b></span>
+    </div>
+    <div class="game-view">
+      <canvas id="snakeCanvas" width="720" height="360" aria-label="圣诞贪吃虫小游戏"></canvas>
+      <div class="game-overlay" id="snakeOverlay">
+        <h3 id="snakeTitle">圣诞贪吃虫</h3>
+        <p id="snakeText">按 ↑ ↓ ← → 或点击下方按钮控制小蛇，吃礼物 +10、金星 +25，撞墙或撞到自己结束。</p>
+        <button class="btn btn-primary" id="snakeStart" type="button">✦ 开始游戏</button>
+      </div>
+    </div>
+    <div class="snake-pad" aria-label="方向控制">
+      <button class="pad-btn" data-dir="up" type="button" aria-label="向上">↑</button>
+      <div class="pad-row">
+        <button class="pad-btn" data-dir="left" type="button" aria-label="向左">←</button>
+        <button class="pad-btn" data-dir="down" type="button" aria-label="向下">↓</button>
+        <button class="pad-btn" data-dir="right" type="button" aria-label="向右">→</button>
+      </div>
+    </div>
+    <div class="game-keys">
+      <span>↑ ↓ ← → 方向键</span><span>也可按 W A S D</span><span>礼物 +10</span><span>金星 +25</span><span>每 5 份礼物点亮烟花</span>
+    </div>
   </div>
 
   <div class="wish-panel">
@@ -1432,6 +1426,209 @@ body.tree-full .full-bar{display:flex}
     requestAnimationFrame(tick);
   }
   drawIdle();
+})();
+</script>
+
+<script>
+/* ================= 圣诞贪吃虫（方向键控制） ================= */
+(() => {
+  'use strict';
+  const cv = document.getElementById('snakeCanvas');
+  const g = cv.getContext('2d');
+  const $ = id => document.getElementById(id);
+  const CELL = 30, COLS = 24, ROWS = 12, W = COLS * CELL, H = ROWS * CELL;
+  const BEST_KEY = 'wfyl_xmas_snake_best';
+  let best = 0;
+  try{ best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0; }catch(e){}
+  $('sBest').textContent = best;
+
+  const DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
+  const S = { running:false, snake:[], dir:[1,0], queue:[], food:null, score:0, gifts:0, step:145, acc:0, last:0 };
+
+  function hud(){
+    $('sScore').textContent = S.score;
+    $('sBest').textContent = best;
+    $('sLen').textContent = S.snake.length;
+    $('sGifts').textContent = S.gifts;
+  }
+  function placeFood(){
+    let p;
+    do{
+      p = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS),
+            type: Math.random() < .18 ? 'star' : 'gift', phase: Math.random() * 6.28 };
+    }while(S.snake.some(s => s.x === p.x && s.y === p.y));
+    S.food = p;
+  }
+  function start(){
+    S.running = true;
+    S.snake = [{x:7,y:6},{x:6,y:6},{x:5,y:6}];
+    S.dir = [1,0]; S.queue = [];
+    S.score = 0; S.gifts = 0; S.step = 145; S.acc = 0; S.last = performance.now();
+    placeFood(); hud();
+    $('snakeOverlay').classList.add('hide');
+    $('snakeStart').textContent = '✦ 再来一局';
+    requestAnimationFrame(loop);
+  }
+  function finish(){
+    S.running = false;
+    if(S.score > best){ best = S.score; try{ localStorage.setItem(BEST_KEY, String(best)); }catch(e){} }
+    hud();
+    $('snakeTitle').textContent = S.score >= 100 ? '圣诞好运满格 ★' : '本局结束';
+    $('snakeText').textContent = `得分 ${S.score} · 长度 ${S.snake.length} · 最高 ${best}。按方向键或点击按钮再来一局。`;
+    $('snakeOverlay').classList.remove('hide');
+    if(S.score >= 100 && window.__xmas){
+      window.__xmas.celebrate();
+      window.__xmas.toast('战绩同步 ✦ 圣诞树为你点亮烟花');
+    }
+  }
+  function turn(d){
+    if(!S.running) start();
+    const last = S.queue.length ? S.queue[S.queue.length - 1] : S.dir;
+    if(d[0] === -last[0] && d[1] === -last[1]) return;
+    if(S.queue.length < 2) S.queue.push(d);
+  }
+  function visible(){
+    const r = cv.getBoundingClientRect();
+    return r.top < window.innerHeight && r.bottom > 0;
+  }
+  window.addEventListener('keydown', e => {
+    const map = {
+      ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right',
+      KeyW:'up', KeyS:'down', KeyA:'left', KeyD:'right'
+    };
+    const d = map[e.code];
+    if(!d) return;
+    if(e.target && e.target.matches && e.target.matches('input,textarea')) return;
+    if(S.running || visible()){
+      e.preventDefault();
+      turn(DIRS[d]);
+    }
+  });
+  document.querySelectorAll('.pad-btn').forEach(btn => {
+    btn.addEventListener('click', () => turn(DIRS[btn.dataset.dir]));
+  });
+  $('snakeStart').addEventListener('click', start);
+
+  function drawBoard(){
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#082236'); bg.addColorStop(1, '#04111e');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(110,243,255,.07)'; g.lineWidth = 1;
+    for(let x = CELL; x < W; x += CELL){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for(let y = CELL; y < H; y += CELL){ g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    // 边框雪光
+    g.strokeStyle = 'rgba(110,243,255,.32)'; g.lineWidth = 2;
+    g.strokeRect(1, 1, W - 2, H - 2);
+  }
+  function roundRect(x, y, w, h, r){
+    g.beginPath();
+    g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  function drawFood(now){
+    if(!S.food) return;
+    const f = S.food, cx = f.x * CELL + CELL / 2, cy = f.y * CELL + CELL / 2;
+    const pulse = 1 + Math.sin(now * .006 + f.phase) * .08;
+    g.save(); g.translate(cx, cy); g.scale(pulse, pulse);
+    if(f.type === 'gift'){
+      g.shadowColor = '#ffd884'; g.shadowBlur = 16;
+      g.fillStyle = '#e8455e'; g.fillRect(-10, -8, 20, 18);
+      g.fillStyle = '#ff9f6b'; g.fillRect(-12, -12, 24, 6);
+      g.fillStyle = '#ffe7a8'; g.fillRect(-3, -12, 6, 28); g.fillRect(-10, -2, 20, 5);
+      g.strokeStyle = '#ffe7a8'; g.lineWidth = 1.4;
+      g.beginPath(); g.arc(-5, -14, 4, Math.PI, 0); g.arc(5, -14, 4, Math.PI, 0); g.stroke();
+    } else {
+      g.shadowColor = '#6ef3ff'; g.shadowBlur = 18;
+      g.fillStyle = '#ffd884'; g.beginPath();
+      for(let i = 0; i < 10; i++){
+        const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 6 : 13;
+        i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      g.closePath(); g.fill();
+    }
+    g.restore();
+  }
+  function drawSnake(){
+    for(let i = S.snake.length - 1; i >= 0; i--){
+      const s = S.snake[i], x = s.x * CELL, y = s.y * CELL;
+      const head = i === 0, t = i / Math.max(1, S.snake.length - 1);
+      g.save();
+      g.shadowColor = head ? '#ff6b7d' : '#5df2b4';
+      g.shadowBlur = head ? 14 : 6;
+      g.fillStyle = head ? '#d63b55' : (i % 2 ? '#148a5e' : '#1ba870');
+      roundRect(x + 2, y + 2, CELL - 4, CELL - 4, head ? 10 : 7);
+      g.fill();
+      g.shadowBlur = 0;
+      g.strokeStyle = 'rgba(170,255,214,.45)'; g.lineWidth = 1;
+      g.stroke();
+      if(!head && i % 3 === 0){
+        g.fillStyle = ['#ffd884','#6ef3ff','#ff7ad9'][i % 3];
+        g.beginPath(); g.arc(x + CELL / 2, y + CELL / 2, 3, 0, Math.PI * 2); g.fill();
+      }
+      if(head){
+        // 鲁道夫红鼻子与眼睛
+        const [dx, dy] = S.dir;
+        const nx = x + CELL / 2 + dx * 11, ny = y + CELL / 2 + dy * 11;
+        g.shadowColor = '#ff4d6d'; g.shadowBlur = 12;
+        g.fillStyle = '#ff5c7a';
+        g.beginPath(); g.arc(nx, ny, 5, 0, Math.PI * 2); g.fill();
+        g.shadowBlur = 0;
+        const px = -dy, py = dx;
+        g.fillStyle = '#fff';
+        g.beginPath(); g.arc(x + CELL / 2 + dx * 3 + px * 6, y + CELL / 2 + dy * 3 + py * 6, 2.6, 0, Math.PI * 2);
+        g.arc(x + CELL / 2 + dx * 3 - px * 6, y + CELL / 2 + dy * 3 - py * 6, 2.6, 0, Math.PI * 2);
+        g.fill();
+        // 小鹿角
+        g.strokeStyle = '#d9a066'; g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(x + CELL / 2 + px * 7 - dx * 6, y + CELL / 2 + py * 7 - dy * 6);
+        g.lineTo(x + CELL / 2 + px * 10 - dx * 12, y + CELL / 2 + py * 10 - dy * 12);
+        g.moveTo(x + CELL / 2 - px * 7 - dx * 6, y + CELL / 2 - py * 7 - dy * 6);
+        g.lineTo(x + CELL / 2 - px * 10 - dx * 12, y + CELL / 2 - py * 10 - dy * 12);
+        g.stroke();
+      }
+      g.restore();
+    }
+  }
+  function draw(){
+    drawBoard();
+    drawFood(performance.now());
+    drawSnake();
+  }
+  function loop(now){
+    if(!S.running) return;
+    const dt = Math.min(80, now - S.last); S.last = now;
+    S.acc += dt;
+    while(S.acc >= S.step){
+      S.acc -= S.step;
+      if(S.queue.length) S.dir = S.queue.shift();
+      const head = { x: S.snake[0].x + S.dir[0], y: S.snake[0].y + S.dir[1] };
+      const dead = head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS ||
+                   S.snake.some((s, i) => i < S.snake.length - 1 && s.x === head.x && s.y === head.y);
+      if(dead){ finish(); return; }
+      S.snake.unshift(head);
+      if(S.food && head.x === S.food.x && head.y === S.food.y){
+        const pts = S.food.type === 'star' ? 25 : 10;
+        S.score += pts;
+        if(S.food.type === 'gift'){
+          S.gifts++;
+          if(S.gifts % 5 === 0 && window.__xmas){
+            window.__xmas.burst(window.innerWidth * .5, window.innerHeight * .3, 26, ['#ffd884','#6ef3ff','#ff7ad9']);
+            window.__xmas.toast('✦ 已为圣诞树点亮一波烟花');
+          }
+        }
+        S.step = Math.max(72, S.step - 2);
+        placeFood(); hud();
+      } else {
+        S.snake.pop();
+      }
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+  S.snake = [{x:7,y:6},{x:6,y:6},{x:5,y:6}];
+  placeFood(); hud(); draw();
 })();
 </script>
 </body>
