@@ -448,7 +448,7 @@ body.tree-full .full-bar{display:flex}
   <div class="sec-head">
     <div class="sec-kicker">节点 01 // 圣诞贪吃虫</div>
     <h2 class="sec-title">驯鹿<em>贪吃虫</em></h2>
-    <p class="sec-desc">地图上常驻 10 份圣诞美味，方向键控制小蛇一路狂吃、连击加分；别撞到雪墙或自己，每吃满 5 份就为圣诞树点亮一波烟花。</p>
+    <p class="sec-desc">地图上最多同时出现 10 份圣诞美味，空间越少食物越少，吃到填满整张地图即触发通关胜利动画；方向键控制小蛇，连击加分，每吃满 5 份为圣诞树点亮烟花。</p>
   </div>
   <div class="game-panel">
     <div class="game-hud">
@@ -1456,7 +1456,8 @@ body.tree-full .full-bar{display:flex}
 
   const DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
   const S = { running:false, snake:[], dir:[1,0], queue:[], foods:[], score:0, eaten:0, combo:0, comboT:0, step:140, acc:0, last:0 };
-  let loopToken = 0;
+  const confetti = [];
+  let loopToken = 0, victoryRaf = 0;
 
   function hud(){
     $('sScore').textContent = S.score;
@@ -1465,19 +1466,53 @@ body.tree-full .full-bar{display:flex}
     $('sCombo').textContent = S.combo;
     $('sFoods').textContent = S.foods.length;
   }
+  // 按剩余空格动态生成食物：空格不足 10 个时就放实际能放的数量，不再强求
   function spawnFood(){
-    const types = ['gift','gift','gift','gift','candy','candy','ginger','ginger','star'];
-    let tries = 0;
-    while(tries++ < 500){
-      const x = Math.floor(Math.random() * COLS), y = Math.floor(Math.random() * ROWS);
-      if(S.snake.some(s => s.x === x && s.y === y)) continue;
-      if(S.foods.some(f => f.x === x && f.y === y)) continue;
-      S.foods.push({ x, y, type: types[Math.floor(Math.random() * types.length)], phase: Math.random() * 6.28 });
-      return;
+    const occupied = new Set(S.snake.map(s => s.y * COLS + s.x));
+    S.foods.forEach(f => occupied.add(f.y * COLS + f.x));
+    const free = [];
+    for(let y = 0; y < ROWS; y++){
+      for(let x = 0; x < COLS; x++){
+        if(!occupied.has(y * COLS + x)) free.push({ x, y });
+      }
     }
+    if(!free.length) return false;
+    const cell = free[Math.floor(Math.random() * free.length)];
+    const types = ['gift','gift','gift','gift','candy','candy','ginger','ginger','star'];
+    S.foods.push({ x:cell.x, y:cell.y, type: types[Math.floor(Math.random() * types.length)], phase: Math.random() * 6.28 });
+    return true;
   }
   function fillFoods(){
-    while(S.foods.length < FOOD_COUNT) spawnFood();
+    while(S.foods.length < FOOD_COUNT && spawnFood()){}
+  }
+  function stopVictoryAnim(){
+    cancelAnimationFrame(victoryRaf); victoryRaf = 0; confetti.length = 0;
+  }
+  function startVictoryAnim(){
+    stopVictoryAnim();
+    const colors = ['#ffd884','#6ef3ff','#ff7ad9','#7ef5bd','#ffffff'];
+    for(let i = 0; i < 130; i++){
+      confetti.push({
+        x: Math.random() * W, y: -Math.random() * H,
+        vx: (Math.random() - .5) * 1.8, vy: 1.4 + Math.random() * 2.6,
+        size: 3 + Math.random() * 5, rot: Math.random() * 6.28,
+        vrot: (Math.random() - .5) * .16, color: colors[i % colors.length]
+      });
+    }
+    const animate = () => {
+      draw();
+      for(let i = 0; i < confetti.length; i++){
+        const c = confetti[i];
+        c.x += c.vx; c.y += c.vy; c.rot += c.vrot;
+        if(c.y > H + 12){ c.y = -12; c.x = Math.random() * W; }
+        g.save(); g.translate(c.x, c.y); g.rotate(c.rot);
+        g.shadowColor = c.color; g.shadowBlur = 8; g.fillStyle = c.color;
+        g.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 1.6);
+        g.restore();
+      }
+      victoryRaf = requestAnimationFrame(animate);
+    };
+    victoryRaf = requestAnimationFrame(animate);
   }
   // 按蛇形路径放置指定长度的蛇身，保证复活后长度不变且不重叠、不出界
   function placeSnake(len){
@@ -1492,6 +1527,7 @@ body.tree-full .full-bar{display:flex}
     return body;
   }
   function start(){
+    stopVictoryAnim();
     S.running = true;
     S.snake = placeSnake(3);
     S.dir = [1,0]; S.queue = []; S.foods = [];
@@ -1506,6 +1542,8 @@ body.tree-full .full-bar{display:flex}
   }
   function revive(){
     if(S.running) return;
+    if(S.snake.length >= COLS * ROWS){ win(); return; }
+    stopVictoryAnim();
     const len = S.snake.length;
     S.running = true;
     S.snake = placeSnake(len);
@@ -1531,6 +1569,28 @@ body.tree-full .full-bar{display:flex}
     if(S.score >= 100 && window.__xmas){
       window.__xmas.celebrate();
       window.__xmas.toast('战绩同步 ✦ 圣诞树为你点亮烟花');
+    }
+  }
+  function win(){
+    S.running = false;
+    if(S.score > best){ best = S.score; try{ localStorage.setItem(BEST_KEY, String(best)); }catch(e){} }
+    hud();
+    $('snakeTitle').textContent = '★ 通关胜利 ★';
+    $('snakeText').textContent = `蛇身填满整片雪夜地图（长度 ${S.snake.length}）· 得分 ${S.score} · 最高 ${best}！`;
+    $('reviveWrap').classList.remove('show');
+    $('snakeStart').textContent = '✦ 再玩一局';
+    $('snakeOverlay').classList.remove('hide');
+    startVictoryAnim();
+    if(window.__xmas){
+      window.__xmas.celebrate();
+      const cols = ['#ffd884','#6ef3ff','#ff7ad9','#7ef5bd','#ffffff'];
+      for(let i = 0; i < 5; i++){
+        setTimeout(() => window.__xmas.burst(
+          window.innerWidth * (.18 + Math.random() * .64),
+          window.innerHeight * (.15 + Math.random() * .4), 42, cols
+        ), i * 320);
+      }
+      window.__xmas.toast('★ 通关胜利！整片雪夜都被你吃下啦');
     }
   }
   function turn(d){
@@ -1695,6 +1755,7 @@ body.tree-full .full-bar{display:flex}
         }
         S.step = Math.max(92, S.step - 1.5);
         spawnFood(); hud();
+        if(S.snake.length >= COLS * ROWS || S.foods.length === 0){ win(); return; }
       } else {
         S.snake.pop();
       }
