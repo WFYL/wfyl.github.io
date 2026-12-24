@@ -35,6 +35,8 @@ body::before{
     radial-gradient(ellipse 50% 40% at 90% 10%,rgba(86,30,90,.18),transparent 72%),
     linear-gradient(180deg,#040a12 0%,#071320 55%,#040a12 100%);
 }
+/* 全局流星与飘雪层 */
+#skyCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 /* 极光与网格背景 */
 .aurora{
   position:fixed;inset:-20% -10%;z-index:-1;pointer-events:none;opacity:.5;
@@ -312,6 +314,53 @@ footer{
   letter-spacing:.1em;color:var(--muted);
 }
 footer a{color:var(--cyan);text-decoration:none}
+/* 全屏沉浸模式 */
+body.tree-full{overflow:hidden}
+body.tree-full .nav,
+body.tree-full .hero-copy,
+body.tree-full .hero-hud,
+body.tree-full .scroll-hint,
+body.tree-full main,
+body.tree-full footer{display:none}
+body.tree-full .hero{min-height:100svh;height:100svh}
+body.tree-full #treeCanvas{position:fixed;inset:0;z-index:100;cursor:grab}
+.full-bar{
+  position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:110;
+  display:none;align-items:center;gap:10px;padding:10px 14px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(6,18,30,.82);backdrop-filter:blur(12px);
+  box-shadow:0 12px 36px rgba(0,0,0,.45);white-space:nowrap;
+}
+body.tree-full .full-bar{display:flex}
+.full-bar .full-tip{font-size:12px;color:var(--muted);padding:0 6px}
+.full-btn{
+  font-family:var(--sans);font-size:12px;cursor:pointer;color:var(--cyan);
+  background:rgba(110,243,255,.08);border:1px solid var(--line);
+  padding:7px 13px;border-radius:999px;transition:.25s;
+}
+.full-btn:hover{background:rgba(110,243,255,.2);color:#fff}
+.full-btn.exit{color:#ffd884;border-color:rgba(255,216,132,.35)}
+/* 小游戏 */
+.game-panel{
+  margin-top:34px;padding:clamp(16px,2.6vw,26px);border:1px solid var(--line);border-radius:16px;
+  background:linear-gradient(150deg,rgba(10,30,44,.82),rgba(5,14,24,.9));
+}
+.game-hud{
+  display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;
+  margin-bottom:14px;font-family:var(--mono);font-size:12px;color:var(--muted);
+}
+.game-hud b{color:var(--cyan);font-size:16px;margin-left:6px}
+.game-hud .score-gold b{color:var(--gold)}
+.game-view{position:relative;width:100%;aspect-ratio:2/1;min-height:240px;border-radius:12px;overflow:hidden;border:1px solid rgba(110,243,255,.18);background:#040d17}
+#gameCanvas{display:block;width:100%;height:100%;touch-action:none;cursor:none}
+.game-overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;text-align:center;background:rgba(4,12,20,.72);backdrop-filter:blur(4px);transition:opacity .3s;
+}
+.game-overlay.hide{opacity:0;pointer-events:none}
+.game-overlay h3{font-size:clamp(20px,3vw,28px);color:var(--gold)}
+.game-overlay p{font-size:13px;color:#bdd4e4;max-width:420px;padding:0 16px}
+.game-keys{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px;font-size:12px;color:var(--muted)}
+.game-keys span{padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:rgba(110,243,255,.05)}
 /* 响应式 */
 @media(max-width:860px){
   .nav-links a{display:none}
@@ -333,6 +382,10 @@ footer a{color:var(--cyan);text-decoration:none}
   .gift-msg h3{text-align:center}
   .gift-stage{order:2}
   .gift-msg{order:1}
+  .full-bar{bottom:16px;gap:6px;padding:8px 10px;max-width:96vw}
+  .full-bar .full-tip{display:none}
+  .full-btn{padding:6px 10px;font-size:11px}
+  .game-view{min-height:220px}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
@@ -342,6 +395,7 @@ footer a{color:var(--cyan);text-decoration:none}
 <body>
 <div class="aurora"></div>
 <div class="grid-floor"></div>
+<canvas id="skyCanvas" aria-hidden="true"></canvas>
 
 <nav class="nav">
   <div class="brand"><span class="dot"></span><b>WFYL</b> <span>// 圣诞特辑 2026</span></div>
@@ -349,6 +403,7 @@ footer a{color:var(--cyan);text-decoration:none}
     <a href="#tree">3D 圣诞树</a>
     <a href="#nodes">科技节点</a>
     <a href="#gift">圣诞礼物</a>
+    <a href="#game">小游戏</a>
   </div>
   <button class="icon-btn" id="audioBtn" type="button" aria-label="切换音效">♪ 音效：关</button>
 </nav>
@@ -383,7 +438,7 @@ footer a{color:var(--cyan);text-decoration:none}
       <button class="play-btn" id="modeBtn" type="button">✦ 灯效：<b id="modeName">呼吸流光</b></button>
       <button class="play-btn" id="starBtn" type="button">★ 敲响星星</button>
     </div>
-    <div class="play-hint">小提示：点击树上的金色心愿球或顶部星星，还有隐藏惊喜</div>
+    <div class="play-hint">小提示：直接点击圣诞树进入全屏 · 拖拽可旋转 · 全屏中点击心愿球或星星有惊喜</div>
   </div>
 
   <a class="scroll-hint" href="#nodes">向下探索<span aria-hidden="true"><i></i></span></a>
@@ -457,7 +512,41 @@ footer a{color:var(--cyan);text-decoration:none}
     </div>
   </div>
 </section>
+
+<section class="section" id="game">
+  <div class="sec-head">
+    <div class="sec-kicker">节点 03 // 星夜接礼物小游戏</div>
+    <h2 class="sec-title">接住<em>圣诞好运</em></h2>
+    <p class="sec-desc">移动雪橇接礼物与金星，躲开故障码；30 秒挑战，每接满 5 份礼物就为圣诞树点亮一波烟花。</p>
+  </div>
+  <div class="game-panel">
+    <div class="game-hud">
+      <span>得分<b id="gScore">0</b></span>
+      <span class="score-gold">最高<b id="gBest">0</b></span>
+      <span>剩余<b id="gTime">30</b> 秒</span>
+      <span>连击<b id="gCombo">0</b></span>
+    </div>
+    <div class="game-view">
+      <canvas id="gameCanvas" width="720" height="360" aria-label="星夜接礼物小游戏"></canvas>
+      <div class="game-overlay" id="gameOverlay">
+        <h3 id="gameTitle">星夜接礼物</h3>
+        <p id="gameText">移动鼠标、手指或方向键控制雪橇，接住礼物 +10、金星 +25，躲开红色故障码 -8。</p>
+        <button class="btn btn-primary" id="gameStart" type="button">✦ 开始游戏</button>
+      </div>
+    </div>
+    <div class="game-keys">
+      <span>鼠标 / 触屏移动</span><span>← → 方向键</span><span>礼物 +10</span><span>金星 +25</span><span>故障 -8</span>
+    </div>
+  </div>
+</section>
 </main>
+
+<div class="full-bar" id="fullBar">
+  <span class="full-tip">拖拽旋转 · 滚轮缩放 · 点击星顶放烟花</span>
+  <button class="full-btn" id="autoBtn" type="button">↻ 自动旋转：关</button>
+  <button class="full-btn" id="fullModeBtn" type="button">✦ 切换灯效</button>
+  <button class="full-btn exit" id="exitFullBtn" type="button">✕ 退出全屏 (Esc)</button>
+</div>
 
 <footer>
   <span>WFYL // 圣诞特辑 2026 · 单文件静态页</span>
@@ -623,11 +712,11 @@ footer a{color:var(--cyan);text-decoration:none}
   const state = {
     yaw: .4, pitch: .17, zoom: 1, dragYaw: 0, dragPitch: 0,
     boost: false, idle: 0, mode: 0, shake: 0, gust: 0, shakeCount: 0,
-    starPos: null, orbHits: []
+    starPos: null, orbHits: [], autoRotate: false, full: false
   };
   let W = 0, H = 0, DPR = 1, stageX = 0, stageY = 0, FOCAL = 800, CAM = 9.2, mobile = false;
   function updateFocal(){
-    FOCAL = (mobile ? H * .64 : Math.min(H * 1.25, W * 1.05)) * state.zoom;
+    FOCAL = (state.full ? Math.min(H * 1.25, W * 1.05) : mobile ? H * .64 : Math.min(H * 1.25, W * 1.05)) * state.zoom;
   }
   function resize(){
     DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -636,9 +725,9 @@ footer a{color:var(--cyan);text-decoration:none}
     canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     mobile = window.innerWidth <= 860;
-    stageX = mobile ? W * .5 : W * .66;
-    stageY = mobile ? H * .77 : H * .53;
-    CAM = mobile ? 10.2 : 9.2;
+    stageX = state.full ? W * .5 : mobile ? W * .5 : W * .66;
+    stageY = state.full ? H * .53 : mobile ? H * .77 : H * .53;
+    CAM = state.full || !mobile ? 9.2 : 10.2;
     updateFocal();
   }
   window.addEventListener('resize', resize);
@@ -666,6 +755,7 @@ footer a{color:var(--cyan);text-decoration:none}
     const click = moved < 8;
     dragging = false;
     if(!click) return;
+    if(!state.full){ enterTreeFull(); return; }
     if(state.starPos && Math.hypot(e.clientX - state.starPos.x, e.clientY - state.starPos.y) < 55){
       starCelebrate(); return;
     }
@@ -724,6 +814,40 @@ footer a{color:var(--cyan);text-decoration:none}
   }
   window.addEventListener('scroll', hideBubble, { passive: true });
 
+  /* 全屏沉浸模式 */
+  function enterTreeFull(){
+    if(state.full) return;
+    state.full = true;
+    hideBubble();
+    document.body.classList.add('tree-full');
+    resize();
+    chime();
+    if(document.documentElement.requestFullscreen){
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  }
+  function exitTreeFull(){
+    if(!state.full) return;
+    state.full = false;
+    document.body.classList.remove('tree-full');
+    hideBubble();
+    resize();
+    if(document.fullscreenElement && document.exitFullscreen){
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+  document.addEventListener('fullscreenchange', () => {
+    if(!document.fullscreenElement) exitTreeFull();
+  });
+  window.addEventListener('keydown', e => {
+    if(e.key === 'Escape' && state.full) exitTreeFull();
+  });
+  $('exitFullBtn').addEventListener('click', exitTreeFull);
+  $('autoBtn').addEventListener('click', () => {
+    state.autoRotate = !state.autoRotate;
+    $('autoBtn').textContent = state.autoRotate ? '↻ 自动旋转：开' : '↻ 自动旋转：关';
+  });
+
   $('boostBtn').addEventListener('click', () => {
     state.boost = !state.boost; state.boostT = performance.now();
     $('boostBtn').textContent = state.boost ? '✦ 全树已点亮' : '◎ 点亮全树';
@@ -747,12 +871,14 @@ footer a{color:var(--cyan);text-decoration:none}
   });
 
   /* 互动玩法 */
-  $('modeBtn').addEventListener('click', () => {
+  function cycleMode(){
     state.mode = (state.mode + 1) % MODES.length;
     $('modeName').textContent = MODES[state.mode];
     toast('灯效已切换：' + MODES[state.mode]);
     chime();
-  });
+  }
+  $('modeBtn').addEventListener('click', cycleMode);
+  $('fullModeBtn').addEventListener('click', cycleMode);
   $('starBtn').addEventListener('click', starCelebrate);
   $('shakeBtn').addEventListener('click', () => {
     state.shake = 1; state.gust = 1; state.shakeCount++;
@@ -795,7 +921,7 @@ footer a{color:var(--cyan);text-decoration:none}
   let last = performance.now(), fpsFrames = 0, fpsLast = last;
   function frame(now){
     const dt = Math.min(64, now - last); last = now;
-    if(!dragging){ state.idle += dt; if(state.idle > 2500) state.yaw += dt * .00022; }
+    if(!dragging && state.autoRotate) state.yaw += dt * .00032;
     state.shake = Math.max(0, state.shake - dt * .00085);
     state.gust = Math.max(0, state.gust - dt * .0006);
     const tSec = now * .001;
@@ -1031,6 +1157,281 @@ footer a{color:var(--cyan);text-decoration:none}
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+  window.__xmas = { celebrate: () => starCelebrate(), burst: burstAt, chime, toast };
+})();
+</script>
+
+<script>
+/* ================= 全局流星 + 飘落雪花 ================= */
+(() => {
+  'use strict';
+  const cv = document.getElementById('skyCanvas');
+  const g = cv.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const flakes = [];
+  for(let i = 0; i < 85; i++){
+    flakes.push({
+      x: Math.random() * W, y: Math.random() * H,
+      r: .8 + Math.random() * 2.2, vy: .35 + Math.random() * 1.05,
+      vx: (Math.random() - .5) * .35, phase: Math.random() * 6.28,
+      a: .25 + Math.random() * .55
+    });
+  }
+  const meteors = [];
+  const COLORS = ['#e8fbff', '#6ef3ff', '#ffd884', '#ffb6e6'];
+  let nextMeteor = 900 + Math.random() * 1600;
+  function spawnMeteor(){
+    // 起点随机落在左上区域，方向朝右下
+    const x = Math.random() * W * .45;
+    const y = Math.random() * H * .32;
+    const angle = .55 + Math.random() * .35; // 约 31°~52°，向右下
+    const speed = 11 + Math.random() * 8;
+    meteors.push({
+      x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      len: 90 + Math.random() * 110, color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      width: 1.2 + Math.random() * 1.2
+    });
+  }
+  let last = performance.now();
+  function sky(now){
+    const dt = Math.min(64, now - last); last = now;
+    const step = dt / 16.67;
+    g.clearRect(0, 0, W, H);
+    // 飘雪
+    for(let i = 0; i < flakes.length; i++){
+      const f = flakes[i];
+      f.y += f.vy * step;
+      f.x += (f.vx + Math.sin(now * .001 + f.phase) * .25) * step;
+      if(f.y > H + 8){ f.y = -8; f.x = Math.random() * W; }
+      if(f.x < -8) f.x = W + 8; else if(f.x > W + 8) f.x = -8;
+      g.globalAlpha = f.a;
+      g.fillStyle = '#eaf9ff';
+      g.beginPath(); g.arc(f.x, f.y, f.r, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 1;
+    // 流星
+    nextMeteor -= dt;
+    if(nextMeteor <= 0){ spawnMeteor(); nextMeteor = 1800 + Math.random() * 3200; }
+    g.globalCompositeOperation = 'lighter';
+    for(let i = meteors.length - 1; i >= 0; i--){
+      const m = meteors[i];
+      m.x += m.vx * step; m.y += m.vy * step;
+      const spd = Math.hypot(m.vx, m.vy);
+      const tx = m.x - m.vx / spd * m.len, ty = m.y - m.vy / spd * m.len;
+      const grd = g.createLinearGradient(m.x, m.y, tx, ty);
+      grd.addColorStop(0, '#ffffff');
+      grd.addColorStop(.18, m.color);
+      grd.addColorStop(1, 'rgba(255,255,255,0)');
+      g.strokeStyle = grd; g.lineWidth = m.width; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(m.x, m.y); g.lineTo(tx, ty); g.stroke();
+      g.fillStyle = '#ffffff';
+      g.beginPath(); g.arc(m.x, m.y, m.width * 1.4, 0, Math.PI * 2); g.fill();
+      if(m.x > W + 200 || m.y > H + 200) meteors.splice(i, 1);
+    }
+    g.globalCompositeOperation = 'source-over';
+    requestAnimationFrame(sky);
+  }
+  requestAnimationFrame(sky);
+})();
+</script>
+
+<script>
+/* ================= 小游戏：星夜接礼物 ================= */
+(() => {
+  'use strict';
+  const cv = document.getElementById('gameCanvas');
+  const g = cv.getContext('2d');
+  const W = 720, H = 360;
+  const $ = id => document.getElementById(id);
+  const BEST_KEY = 'wfyl_xmas_game_best';
+  let best = 0;
+  try{ best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0; }catch(e){}
+  $('gBest').textContent = best;
+
+  const G = {
+    running: false, score: 0, combo: 0, gifts: 0, time: 30,
+    basketX: W / 2, items: [], sparks: [], spawnT: 0, last: 0
+  };
+  const keys = { left: false, right: false };
+
+  function updateHud(){
+    $('gScore').textContent = G.score;
+    $('gBest').textContent = best;
+    $('gTime').textContent = Math.ceil(G.time);
+    $('gCombo').textContent = G.combo;
+  }
+  function start(){
+    G.running = true; G.score = 0; G.combo = 0; G.gifts = 0; G.time = 30;
+    G.basketX = W / 2; G.items = []; G.sparks = []; G.spawnT = 0; G.last = performance.now();
+    $('gameOverlay').classList.add('hide');
+    updateHud();
+    requestAnimationFrame(tick);
+  }
+  function finish(){
+    G.running = false;
+    if(G.score > best){
+      best = G.score;
+      try{ localStorage.setItem(BEST_KEY, String(best)); }catch(e){}
+    }
+    updateHud();
+    $('gameTitle').textContent = G.score >= 100 ? '圣诞好运满格 ★' : '本局结束';
+    $('gameText').textContent = `得分 ${G.score} · 最高 ${best} · 接住 ${G.gifts} 份礼物。${G.score >= 100 ? '战绩已同步到圣诞树 ✦' : '再来一局冲击 100 分吧！'}`;
+    $('gameStart').textContent = '✦ 再来一局';
+    $('gameOverlay').classList.remove('hide');
+    if(G.score >= 100 && window.__xmas){
+      window.__xmas.celebrate();
+      window.__xmas.toast('战绩同步 ✦ 圣诞树为你点亮烟花');
+    }
+  }
+  $('gameStart').addEventListener('click', start);
+
+  function pointerX(e){
+    const r = cv.getBoundingClientRect();
+    return (e.clientX - r.left) / r.width * W;
+  }
+  cv.addEventListener('pointermove', e => { if(G.running) G.basketX = Math.max(42, Math.min(W - 42, pointerX(e))); });
+  cv.addEventListener('pointerdown', e => { G.basketX = Math.max(42, Math.min(W - 42, pointerX(e))); });
+  window.addEventListener('keydown', e => {
+    if(e.key === 'ArrowLeft') keys.left = true;
+    if(e.key === 'ArrowRight') keys.right = true;
+  });
+  window.addEventListener('keyup', e => {
+    if(e.key === 'ArrowLeft') keys.left = false;
+    if(e.key === 'ArrowRight') keys.right = false;
+  });
+
+  function spawn(){
+    const roll = Math.random();
+    const type = roll < .64 ? 'gift' : roll < .82 ? 'star' : 'bug';
+    G.items.push({
+      x: 30 + Math.random() * (W - 60), y: -24,
+      vy: 125 + Math.random() * 70 + (30 - G.time) * 2.6,
+      size: type === 'star' ? 13 : 16, type,
+      rot: (Math.random() - .5) * .5, color: ['#ffd884', '#6ef3ff', '#ff7ad9', '#7ef5bd'][Math.floor(Math.random() * 4)]
+    });
+  }
+  function burst(x, y, color){
+    for(let i = 0; i < 12; i++){
+      const a = Math.random() * Math.PI * 2, s = 60 + Math.random() * 120;
+      G.sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: .55, color });
+    }
+  }
+  function drawBasket(){
+    const x = G.basketX, y = H - 30;
+    g.save();
+    g.shadowColor = '#6ef3ff'; g.shadowBlur = 16;
+    g.fillStyle = '#0e6b63'; g.strokeStyle = '#6ef3ff'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x - 40, y - 14); g.lineTo(x + 40, y - 14);
+    g.lineTo(x + 30, y + 14); g.lineTo(x - 30, y + 14); g.closePath(); g.fill(); g.stroke();
+    g.shadowBlur = 0;
+    g.strokeStyle = '#ffd884'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(x - 50, y - 20); g.quadraticCurveTo(x, y - 34, x + 50, y - 20); g.stroke();
+    g.restore();
+  }
+  function drawItem(it){
+    g.save(); g.translate(it.x, it.y); g.rotate(it.rot);
+    if(it.type === 'gift'){
+      g.shadowColor = it.color; g.shadowBlur = 12;
+      g.fillStyle = it.color; g.fillRect(-13, -13, 26, 26);
+      g.shadowBlur = 0;
+      g.fillStyle = '#fff7de'; g.fillRect(-3, -13, 6, 26); g.fillRect(-13, -3, 26, 6);
+      g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(-13, -13, 26, 26);
+    } else if(it.type === 'star'){
+      g.shadowColor = '#ffd884'; g.shadowBlur = 16;
+      g.fillStyle = '#ffd884'; g.beginPath();
+      for(let i = 0; i < 10; i++){
+        const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 6 : 14;
+        i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      g.closePath(); g.fill();
+    } else {
+      g.shadowColor = '#ff5c7a'; g.shadowBlur = 12;
+      g.fillStyle = '#7a1c33'; g.strokeStyle = '#ff5c7a'; g.lineWidth = 2;
+      g.beginPath(); g.arc(0, 0, 13, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.shadowBlur = 0; g.strokeStyle = '#ffd7de'; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(-5, -5); g.lineTo(5, 5); g.moveTo(5, -5); g.lineTo(-5, 5); g.stroke();
+    }
+    g.restore();
+  }
+  function drawIdle(){
+    g.clearRect(0, 0, W, H);
+    const grd = g.createLinearGradient(0, 0, 0, H);
+    grd.addColorStop(0, 'rgba(8,28,44,.55)'); grd.addColorStop(1, 'rgba(4,12,20,.2)');
+    g.fillStyle = grd; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(110,243,255,.08)'; g.lineWidth = 1;
+    for(let x = 0; x < W; x += 48){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for(let y = 0; y < H; y += 48){ g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    drawBasket();
+  }
+  function tick(now){
+    if(!G.running) return;
+    const dt = Math.min(50, now - G.last); G.last = now;
+    const s = dt / 1000;
+    G.time -= s;
+    if(keys.left) G.basketX = Math.max(42, G.basketX - 420 * s);
+    if(keys.right) G.basketX = Math.min(W - 42, G.basketX + 420 * s);
+
+    G.spawnT -= dt;
+    if(G.spawnT <= 0){ spawn(); G.spawnT = Math.max(380, 820 - (30 - G.time) * 14); }
+
+    g.clearRect(0, 0, W, H);
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#061626'); bg.addColorStop(1, '#030b14');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(110,243,255,.06)'; g.lineWidth = 1;
+    for(let x = 0; x < W; x += 48){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for(let y = 0; y < H; y += 48){ g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+
+    for(let i = G.items.length - 1; i >= 0; i--){
+      const it = G.items[i];
+      it.y += it.vy * s; it.rot += .6 * s;
+      drawItem(it);
+      if(it.y > H - 48 && it.y < H - 8 && Math.abs(it.x - G.basketX) < 44){
+        if(it.type === 'bug'){
+          G.score = Math.max(0, G.score - 8); G.combo = 0;
+          burst(it.x, it.y, '#ff5c7a');
+        } else {
+          const pts = it.type === 'star' ? 25 : 10;
+          G.score += pts; G.combo++;
+          burst(it.x, it.y, it.type === 'star' ? '#ffd884' : it.color);
+          if(it.type === 'gift'){
+            G.gifts++;
+            if(G.gifts % 5 === 0 && window.__xmas){
+              window.__xmas.burst(window.innerWidth * .5, window.innerHeight * .3, 26, ['#ffd884','#6ef3ff','#ff7ad9']);
+              window.__xmas.toast('✦ 已为圣诞树点亮一波烟花');
+            }
+          }
+        }
+        G.items.splice(i, 1);
+        updateHud();
+      } else if(it.y > H + 30){
+        G.items.splice(i, 1);
+        if(it.type !== 'bug') G.combo = 0;
+        updateHud();
+      }
+    }
+    for(let i = G.sparks.length - 1; i >= 0; i--){
+      const p = G.sparks[i];
+      p.x += p.vx * s; p.y += p.vy * s; p.life -= s;
+      if(p.life <= 0){ G.sparks.splice(i, 1); continue; }
+      g.globalAlpha = p.life / .55;
+      g.fillStyle = p.color; g.fillRect(p.x - 2, p.y - 2, 4, 4);
+    }
+    g.globalAlpha = 1;
+    drawBasket();
+    if(G.time <= 0){ finish(); return; }
+    requestAnimationFrame(tick);
+  }
+  drawIdle();
 })();
 </script>
 </body>
