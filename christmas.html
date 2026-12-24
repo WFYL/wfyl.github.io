@@ -143,6 +143,46 @@ h1.title .line2{
 }
 .telemetry div span{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--muted)}
 .telemetry div b{font-family:var(--mono);font-size:16px;color:var(--cyan);font-weight:600}
+.play-row{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px;max-width:460px}
+.play-btn{
+  font-family:var(--sans);font-size:12px;letter-spacing:.04em;cursor:pointer;
+  color:#bfe9f5;background:rgba(110,243,255,.06);border:1px solid rgba(110,243,255,.24);
+  padding:8px 13px;border-radius:999px;transition:.25s;white-space:nowrap;
+}
+.play-btn:hover{color:#fff;background:rgba(110,243,255,.18);border-color:var(--cyan);transform:translateY(-2px)}
+.play-btn b{color:var(--gold);font-weight:600}
+.play-hint{margin-top:10px;max-width:460px;font-size:11px;letter-spacing:.06em;color:var(--muted)}
+.wish-bubble{
+  position:fixed;z-index:50;max-width:260px;padding:10px 15px;border-radius:10px;
+  border:1px solid rgba(255,216,132,.5);background:rgba(12,26,38,.94);color:#ffe9bd;
+  font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 22px rgba(255,216,132,.2);
+  pointer-events:none;opacity:0;transform:translate(-50%,-115%) scale(.9);transition:.22s;
+}
+.wish-bubble.show{opacity:1;transform:translate(-50%,-125%) scale(1)}
+.wish-bubble::after{
+  content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;
+  background:rgba(12,26,38,.94);border-right:1px solid rgba(255,216,132,.5);
+  border-bottom:1px solid rgba(255,216,132,.5);transform:translateX(-50%) rotate(45deg);
+}
+.drop-note{
+  position:fixed;z-index:45;pointer-events:none;white-space:nowrap;font-size:13px;
+  padding:5px 12px;border-radius:999px;background:rgba(8,24,36,.86);
+  border:1px solid rgba(255,216,132,.45);color:#ffe8b8;
+  box-shadow:0 0 16px rgba(255,216,132,.25);
+  animation:noteFall 2.6s cubic-bezier(.25,.6,.4,1) forwards;
+}
+@keyframes noteFall{
+  0%{opacity:0;transform:translate(0,-10px) scale(.7) rotate(-6deg)}
+  12%{opacity:1;transform:translate(var(--sway),30px) scale(1) rotate(4deg)}
+  100%{opacity:0;transform:translate(calc(var(--sway) * 2),75vh) scale(.9) rotate(-14deg)}
+}
+.danmaku{
+  position:fixed;z-index:44;pointer-events:none;white-space:nowrap;font-size:14px;
+  color:#dffaff;padding:6px 16px;border-radius:999px;background:rgba(6,20,32,.72);
+  border:1px solid rgba(110,243,255,.35);text-shadow:0 0 12px rgba(110,243,255,.7);
+  animation:danmakuFly 8s linear forwards;
+}
+@keyframes danmakuFly{from{transform:translateX(100vw)}to{transform:translateX(-110%)}}
 .scroll-hint{
   position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:5;
   font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--muted);
@@ -338,6 +378,12 @@ footer a{color:var(--cyan);text-decoration:none}
       <div><span>心愿数量</span><b id="statWishes">0</b></div>
       <div><span>实时帧率</span><b id="statFps">60</b></div>
     </div>
+    <div class="play-row">
+      <button class="play-btn" id="shakeBtn" type="button">❄ 摇一摇圣诞树</button>
+      <button class="play-btn" id="modeBtn" type="button">✦ 灯效：<b id="modeName">呼吸流光</b></button>
+      <button class="play-btn" id="starBtn" type="button">★ 敲响星星</button>
+    </div>
+    <div class="play-hint">小提示：点击树上的金色心愿球或顶部星星，还有隐藏惊喜</div>
   </div>
 
   <a class="scroll-hint" href="#nodes">向下探索<span aria-hidden="true"><i></i></span></a>
@@ -418,6 +464,7 @@ footer a{color:var(--cyan);text-decoration:none}
   <span>由 <a href="https://wfyl.github.io/">wfyl.github.io</a> · GitHub Pages 提供支持</span>
 </footer>
 
+<div class="wish-bubble" id="wishBubble"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -551,7 +598,7 @@ footer a{color:var(--cyan);text-decoration:none}
   const STORE_KEY = 'wfyl_xmas_wishes_2026';
   let wishes = [];
   try{ wishes = JSON.parse(localStorage.getItem(STORE_KEY) || '[]').slice(0, 24); }catch(e){ wishes = []; }
-  if(!wishes.length) wishes = ['愿代码零 Bug', 'Merry Christmas ✦', '2026 一切顺遂'];
+  if(!wishes.length) wishes = ['愿代码零 Bug', '圣诞快乐 ✦', '2026 一切顺遂'];
   function saveWishes(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(wishes)); }catch(e){} }
   function wishPos(index){
     const t = .14 + ((index * .37) % .72);
@@ -570,10 +617,17 @@ footer a{color:var(--cyan);text-decoration:none}
   $('statLights').textContent = lights.length;
 
   /* ---------- 视角与交互 ---------- */
-  const state = { yaw: .4, pitch: .17, zoom: 1, dragYaw: 0, dragPitch: 0, boost: false, boostT: 0, idle: 0 };
+  const MODES = ['呼吸流光', '跑马流光', '星火闪烁', '极光律动'];
+  const NOTES = ['代码一次过 ✦', '好运 +1 ❄', '部署 200 OK', '愿所愿皆成真', '圣诞快乐 ★', '今晚加鸡腿', 'Bug 自动退散', '被温柔的光照亮'];
+  const BLESSINGS = ['愿你眼里有光，心中有暖 ★', '新的一年，所念皆如愿 ✦', '编译零报错，部署永在线 ❄', '圣诞快乐，平安喜乐 ★'];
+  const state = {
+    yaw: .4, pitch: .17, zoom: 1, dragYaw: 0, dragPitch: 0,
+    boost: false, idle: 0, mode: 0, shake: 0, gust: 0, shakeCount: 0,
+    starPos: null, orbHits: []
+  };
   let W = 0, H = 0, DPR = 1, stageX = 0, stageY = 0, FOCAL = 800, CAM = 9.2, mobile = false;
   function updateFocal(){
-    FOCAL = (mobile ? H * .68 : Math.min(H * 1.25, W * 1.05)) * state.zoom;
+    FOCAL = (mobile ? H * .64 : Math.min(H * 1.25, W * 1.05)) * state.zoom;
   }
   function resize(){
     DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -583,27 +637,43 @@ footer a{color:var(--cyan);text-decoration:none}
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     mobile = window.innerWidth <= 860;
     stageX = mobile ? W * .5 : W * .66;
-    stageY = mobile ? H * .72 : H * .53;
+    stageY = mobile ? H * .77 : H * .53;
     CAM = mobile ? 10.2 : 9.2;
     updateFocal();
   }
   window.addEventListener('resize', resize);
   resize();
 
-  let dragging = false, lx = 0, ly = 0;
+  let dragging = false, lx = 0, ly = 0, moved = 0;
   canvas.addEventListener('pointerdown', e => {
-    dragging = true; lx = e.clientX; ly = e.clientY; state.idle = 0;
+    dragging = true; lx = e.clientX; ly = e.clientY; moved = 0; state.idle = 0;
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove', e => {
-    if(!dragging) return;
-    state.dragYaw += (e.clientX - lx) * .0065;
-    state.dragPitch = clamp(state.dragPitch + (e.clientY - ly) * .0035, -.16, .36);
+    if(!dragging){
+      const hit = state.starPos && Math.hypot(e.clientX - state.starPos.x, e.clientY - state.starPos.y) < 55;
+      const orb = state.orbHits.some(o => Math.hypot(e.clientX - o.x, e.clientY - o.y) < 20);
+      canvas.style.cursor = (hit || orb) ? 'pointer' : 'grab';
+      return;
+    }
+    const dx = e.clientX - lx, dy = e.clientY - ly;
+    moved += Math.abs(dx) + Math.abs(dy);
+    state.dragYaw += dx * .0065;
+    state.dragPitch = clamp(state.dragPitch + dy * .0035, -.16, .36);
     lx = e.clientX; ly = e.clientY; state.idle = 0;
   });
-  const endDrag = () => { dragging = false; };
-  canvas.addEventListener('pointerup', endDrag);
-  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('pointerup', e => {
+    const click = moved < 8;
+    dragging = false;
+    if(!click) return;
+    if(state.starPos && Math.hypot(e.clientX - state.starPos.x, e.clientY - state.starPos.y) < 55){
+      starCelebrate(); return;
+    }
+    const orb = state.orbHits.find(o => Math.hypot(e.clientX - o.x, e.clientY - o.y) < 22);
+    if(orb) showBubble(orb.x, orb.y, orb.text);
+    else hideBubble();
+  });
+  canvas.addEventListener('pointercancel', () => { dragging = false; });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     state.zoom = clamp(state.zoom - e.deltaY * .0007, .72, 1.5);
@@ -614,6 +684,46 @@ footer a{color:var(--cyan);text-decoration:none}
     const t = $('toast'); t.textContent = msg; t.classList.add('show');
     clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600);
   }
+  function burstAt(cx, cy, count = 36, colors = ['#6ef3ff','#ffd884','#ff7ad9','#7ef5bd','#ffffff']){
+    for(let i = 0; i < count; i++){
+      const p = document.createElement('i');
+      p.className = 'burst';
+      const a = rand() * TAU, d = 60 + rand() * 190;
+      p.style.left = cx + 'px'; p.style.top = cy + 'px';
+      p.style.background = colors[i % colors.length];
+      p.style.boxShadow = '0 0 12px ' + colors[i % colors.length];
+      p.style.setProperty('--dx', Math.cos(a) * d + 'px');
+      p.style.setProperty('--dy', (Math.sin(a) * d - 50) + 'px');
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 1000);
+    }
+  }
+  function hideBubble(){ $('wishBubble').classList.remove('show'); }
+  function showBubble(x, y, text){
+    const b = $('wishBubble');
+    b.textContent = '✦ ' + text;
+    b.style.left = clamp(x, 130, window.innerWidth - 130) + 'px';
+    b.style.top = clamp(y, 100, window.innerHeight - 60) + 'px';
+    b.classList.add('show');
+    clearTimeout(showBubble._t);
+    showBubble._t = setTimeout(hideBubble, 3800);
+  }
+  function danmaku(text){
+    const d = document.createElement('div');
+    d.className = 'danmaku';
+    d.textContent = '✦ ' + text;
+    d.style.top = (90 + Math.floor(rand() * 4) * 44) + 'px';
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 8200);
+  }
+  function starCelebrate(){
+    const p = state.starPos || { x: stageX, y: stageY - 3 * FOCAL / CAM };
+    burstAt(p.x, p.y, 48, ['#ffd884','#fff4d6','#6ef3ff','#ff7ad9']);
+    chime();
+    toast(BLESSINGS[Math.floor(rand() * BLESSINGS.length)]);
+  }
+  window.addEventListener('scroll', hideBubble, { passive: true });
+
   $('boostBtn').addEventListener('click', () => {
     state.boost = !state.boost; state.boostT = performance.now();
     $('boostBtn').textContent = state.boost ? '✦ 全树已点亮' : '◎ 点亮全树';
@@ -631,8 +741,42 @@ footer a{color:var(--cyan);text-decoration:none}
     saveWishes(); renderWishList();
     input.value = '';
     toast('✦ 心愿已挂上 3D 圣诞树');
+    danmaku(text);
     chime();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* 互动玩法 */
+  $('modeBtn').addEventListener('click', () => {
+    state.mode = (state.mode + 1) % MODES.length;
+    $('modeName').textContent = MODES[state.mode];
+    toast('灯效已切换：' + MODES[state.mode]);
+    chime();
+  });
+  $('starBtn').addEventListener('click', starCelebrate);
+  $('shakeBtn').addEventListener('click', () => {
+    state.shake = 1; state.gust = 1; state.shakeCount++;
+    hideBubble(); chime();
+    const rect = canvas.getBoundingClientRect();
+    const cx = rect.left + stageX, cy = rect.top + stageY - 120;
+    const n = 7 + Math.floor(rand() * 4);
+    for(let i = 0; i < n; i++){
+      const note = document.createElement('div');
+      note.className = 'drop-note';
+      note.textContent = NOTES[Math.floor(rand() * NOTES.length)];
+      note.style.left = clamp(cx + (rand() - .5) * 380, 20, window.innerWidth - 160) + 'px';
+      note.style.top = clamp(cy + (rand() - .5) * 120, 90, window.innerHeight - 200) + 'px';
+      note.style.setProperty('--sway', ((rand() - .5) * 90).toFixed(0) + 'px');
+      note.style.animationDelay = (rand() * .45).toFixed(2) + 's';
+      document.body.appendChild(note);
+      setTimeout(() => note.remove(), 3300);
+    }
+    if(state.shakeCount % 5 === 0){
+      toast('圣诞老人被你摇出来了 ✦ 金色流星雨');
+      burstAt(state.starPos ? state.starPos.x : cx, state.starPos ? state.starPos.y : cy, 70, ['#ffd884','#fff4d6','#ffd884']);
+    } else {
+      toast('❄ 摇一摇，抖落 ' + n + ' 份圣诞好运');
+    }
   });
 
   /* 礼物盒 */
@@ -642,20 +786,7 @@ footer a{color:var(--cyan);text-decoration:none}
     $('giftMsg').classList.add('show');
     chime();
     const r = box.getBoundingClientRect();
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const cols = ['#6ef3ff','#ffd884','#ff7ad9','#7ef5bd','#ffffff'];
-    for(let i = 0; i < 44; i++){
-      const p = document.createElement('i');
-      p.className = 'burst';
-      const a = rand() * TAU, d = 70 + rand() * 190;
-      p.style.left = cx + 'px'; p.style.top = cy + 'px';
-      p.style.background = cols[i % cols.length];
-      p.style.boxShadow = '0 0 12px ' + cols[i % cols.length];
-      p.style.setProperty('--dx', Math.cos(a) * d + 'px');
-      p.style.setProperty('--dy', (Math.sin(a) * d - 60) + 'px');
-      document.body.appendChild(p);
-      setTimeout(() => p.remove(), 1000);
-    }
+    burstAt(r.left + r.width / 2, r.top + r.height / 2, 44);
     setTimeout(() => { box.classList.remove('opened'); }, 4200);
   });
 
@@ -665,11 +796,14 @@ footer a{color:var(--cyan);text-decoration:none}
   function frame(now){
     const dt = Math.min(64, now - last); last = now;
     if(!dragging){ state.idle += dt; if(state.idle > 2500) state.yaw += dt * .00022; }
-    const yaw = state.yaw + state.dragYaw;
+    state.shake = Math.max(0, state.shake - dt * .00085);
+    state.gust = Math.max(0, state.gust - dt * .0006);
+    const tSec = now * .001;
+    const wobble = state.shake > 0 ? Math.sin(tSec * 44) * state.shake * .16 : 0;
+    const yaw = state.yaw + state.dragYaw + wobble;
     const pitch = state.pitch + state.dragPitch;
     const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const tSec = now * .001;
     const boost = state.boost ? 1 : 0;
     const baseScale = FOCAL / CAM; // 基准投影比例，用于把贴图尺寸归一化到 CSS 像素
 
@@ -760,7 +894,7 @@ footer a{color:var(--cyan);text-decoration:none}
     ctx.restore();
 
     /* 收集全部 3D 元素并按深度排序 */
-    items.length = 0;
+    items.length = 0; state.orbHits.length = 0;
     for(let i = 0; i < needles.length; i++){
       const n = needles[i];
       const p = project(n.x, n.y, n.z);
@@ -778,15 +912,16 @@ footer a{color:var(--cyan);text-decoration:none}
     }
     for(let i = 0; i < snow.length; i++){
       const f = snow[i];
-      if(!dragging) f.y -= f.vy * dt * .0022;
+      if(!dragging) f.y -= f.vy * dt * .0022 * (1 + state.gust * 3.5);
       if(f.y < -4.6) f.y = 4.6;
-      const x = f.x + Math.sin(tSec * .6 + f.drift) * .25;
+      const x = f.x + Math.sin(tSec * (.6 + state.gust * 3) + f.drift) * (.25 + state.gust * .7);
       const p = project(x, f.y, f.z);
       items.push({ t: 3, d: p.depth, p, f });
     }
-    // 螺旋上行的 3 颗数据光点
-    for(let k = 0; k < 3; k++){
-      const u = (tSec * .16 + k / 3) % 1;
+    // 螺旋上行的光点
+    const pulseCount = state.mode === 1 ? 8 : 3;
+    for(let k = 0; k < pulseCount; k++){
+      const u = (tSec * (state.mode === 1 ? .42 : .16) + k / pulseCount) % 1;
       const idx = Math.floor(u * (helix.length - 1));
       const h = helix[idx];
       const p = project(h.x, h.y, h.z);
@@ -808,18 +943,29 @@ footer a{color:var(--cyan);text-decoration:none}
         ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
       } else if(it.t === 1){
         const l = it.l;
-        const tw = .42 + .58 * Math.pow(.5 + .5 * Math.sin(tSec * l.speed + l.phase), 2);
+        let tw, ci = l.ci;
+        if(state.mode === 1){
+          tw = .28 + .72 * Math.pow(.5 + .5 * Math.sin(tSec * 5 - l.y * 2.6 + l.phase * .4), 4);
+        } else if(state.mode === 2){
+          tw = .22 + .78 * Math.pow(.5 + .5 * Math.sin(tSec * 11 + l.phase * 9), 8);
+        } else if(state.mode === 3){
+          tw = .55 + .45 * Math.sin(tSec * 1.6 + l.y);
+          ci = ((l.ci + Math.floor(tSec * 1.8 + l.y * .5)) % sprites.length + sprites.length) % sprites.length;
+        } else {
+          tw = .42 + .58 * Math.pow(.5 + .5 * Math.sin(tSec * l.speed + l.phase), 2);
+        }
         const a = depthFade * (tw + boost * .45);
         const sz = (14 + boost * 7) * k * (.65 + tw * .5);
         ctx.globalAlpha = Math.min(1, a);
         ctx.globalCompositeOperation = 'lighter';
-        ctx.drawImage(sprites[l.ci], p.x - sz / 2, p.y - sz / 2, sz, sz);
+        ctx.drawImage(sprites[ci], p.x - sz / 2, p.y - sz / 2, sz, sz);
         ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = Math.min(1, depthFade * (.55 + tw * .45));
         ctx.fillStyle = '#fffdf2';
         ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
       } else if(it.t === 2){
-        // 心愿光球
+        // 心愿光球（可点击弹出祝福）
+        state.orbHits.push({ x: p.x, y: p.y, text: wishes[it.i] });
         const sz = (24 + boost * 8) * k;
         ctx.globalAlpha = Math.min(1, depthFade * (.85 + .15 * Math.sin(tSec * 2 + it.i)));
         ctx.globalCompositeOperation = 'lighter';
@@ -850,6 +996,7 @@ footer a{color:var(--cyan);text-decoration:none}
     const sc = Math.cos(starYaw), ss = Math.sin(starYaw);
     const spStar = starPts.map(pt => project(pt.x * sc, STAR_Y + pt.y, pt.x * ss));
     const starCenter = project(0, STAR_Y, 0);
+    state.starPos = { x: starCenter.x, y: starCenter.y };
     const starGlow = (88 + boost * 35 + Math.sin(tSec * 2.2) * 8) * (starCenter.s / baseScale);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
