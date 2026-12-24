@@ -442,20 +442,21 @@ body.tree-full .full-bar{display:flex}
   <div class="sec-head">
     <div class="sec-kicker">节点 01 // 圣诞贪吃虫</div>
     <h2 class="sec-title">驯鹿<em>贪吃虫</em></h2>
-    <p class="sec-desc">用键盘方向键控制圣诞小蛇，吃掉礼物与金星让自己变长，别撞到雪墙或自己；每吃满 5 份礼物就为圣诞树点亮一波烟花。</p>
+    <p class="sec-desc">地图上常驻 10 份圣诞美味，方向键控制小蛇一路狂吃、连击加分；别撞到雪墙或自己，每吃满 5 份就为圣诞树点亮一波烟花。</p>
   </div>
   <div class="game-panel">
     <div class="game-hud">
       <span>得分<b id="sScore">0</b></span>
       <span class="score-gold">最高<b id="sBest">0</b></span>
       <span>长度<b id="sLen">3</b></span>
-      <span>礼物<b id="sGifts">0</b></span>
+      <span>连击<b id="sCombo">0</b></span>
+      <span>可吃<b id="sFoods">10</b></span>
     </div>
     <div class="game-view">
       <canvas id="snakeCanvas" width="720" height="360" aria-label="圣诞贪吃虫小游戏"></canvas>
       <div class="game-overlay" id="snakeOverlay">
         <h3 id="snakeTitle">圣诞贪吃虫</h3>
-        <p id="snakeText">按 ↑ ↓ ← → 或点击下方按钮控制小蛇，吃礼物 +10、金星 +25，撞墙或撞到自己结束。</p>
+        <p id="snakeText">按 ↑ ↓ ← → 或下方按钮控制小蛇，地图上同时有 10 份圣诞美味，吃到立刻补充，连击越高分越高。</p>
         <button class="btn btn-primary" id="snakeStart" type="button">✦ 开始游戏</button>
       </div>
     </div>
@@ -468,7 +469,7 @@ body.tree-full .full-bar{display:flex}
       </div>
     </div>
     <div class="game-keys">
-      <span>↑ ↓ ← → 方向键</span><span>也可按 W A S D</span><span>礼物 +10</span><span>金星 +25</span><span>每 5 份礼物点亮烟花</span>
+      <span>↑ ↓ ← → 方向键</span><span>也可按 W A S D</span><span>礼物 +10</span><span>拐杖糖 +15</span><span>姜饼 +20</span><span>金星 +25</span><span>连击额外加分</span>
     </div>
   </div>
 
@@ -1437,34 +1438,43 @@ body.tree-full .full-bar{display:flex}
   const g = cv.getContext('2d');
   const $ = id => document.getElementById(id);
   const CELL = 30, COLS = 24, ROWS = 12, W = COLS * CELL, H = ROWS * CELL;
+  const FOOD_COUNT = 10; // 地图上常驻 10 个可吃物（≥8），吃到立刻补充
   const BEST_KEY = 'wfyl_xmas_snake_best';
   let best = 0;
   try{ best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0; }catch(e){}
   $('sBest').textContent = best;
 
   const DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
-  const S = { running:false, snake:[], dir:[1,0], queue:[], food:null, score:0, gifts:0, step:145, acc:0, last:0 };
+  const S = { running:false, snake:[], dir:[1,0], queue:[], foods:[], score:0, eaten:0, combo:0, comboT:0, step:140, acc:0, last:0 };
 
   function hud(){
     $('sScore').textContent = S.score;
     $('sBest').textContent = best;
     $('sLen').textContent = S.snake.length;
-    $('sGifts').textContent = S.gifts;
+    $('sCombo').textContent = S.combo;
+    $('sFoods').textContent = S.foods.length;
   }
-  function placeFood(){
-    let p;
-    do{
-      p = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS),
-            type: Math.random() < .18 ? 'star' : 'gift', phase: Math.random() * 6.28 };
-    }while(S.snake.some(s => s.x === p.x && s.y === p.y));
-    S.food = p;
+  function spawnFood(){
+    const types = ['gift','gift','gift','gift','candy','candy','ginger','ginger','star'];
+    let tries = 0;
+    while(tries++ < 500){
+      const x = Math.floor(Math.random() * COLS), y = Math.floor(Math.random() * ROWS);
+      if(S.snake.some(s => s.x === x && s.y === y)) continue;
+      if(S.foods.some(f => f.x === x && f.y === y)) continue;
+      S.foods.push({ x, y, type: types[Math.floor(Math.random() * types.length)], phase: Math.random() * 6.28 });
+      return;
+    }
+  }
+  function fillFoods(){
+    while(S.foods.length < FOOD_COUNT) spawnFood();
   }
   function start(){
     S.running = true;
     S.snake = [{x:7,y:6},{x:6,y:6},{x:5,y:6}];
-    S.dir = [1,0]; S.queue = [];
-    S.score = 0; S.gifts = 0; S.step = 145; S.acc = 0; S.last = performance.now();
-    placeFood(); hud();
+    S.dir = [1,0]; S.queue = []; S.foods = [];
+    S.score = 0; S.eaten = 0; S.combo = 0; S.comboT = 0;
+    S.step = 140; S.acc = 0; S.last = performance.now();
+    fillFoods(); hud();
     $('snakeOverlay').classList.add('hide');
     $('snakeStart').textContent = '✦ 再来一局';
     requestAnimationFrame(loop);
@@ -1527,27 +1537,46 @@ body.tree-full .full-bar{display:flex}
     g.arcTo(x, y, x + w, y, r); g.closePath();
   }
   function drawFood(now){
-    if(!S.food) return;
-    const f = S.food, cx = f.x * CELL + CELL / 2, cy = f.y * CELL + CELL / 2;
-    const pulse = 1 + Math.sin(now * .006 + f.phase) * .08;
-    g.save(); g.translate(cx, cy); g.scale(pulse, pulse);
-    if(f.type === 'gift'){
-      g.shadowColor = '#ffd884'; g.shadowBlur = 16;
-      g.fillStyle = '#e8455e'; g.fillRect(-10, -8, 20, 18);
-      g.fillStyle = '#ff9f6b'; g.fillRect(-12, -12, 24, 6);
-      g.fillStyle = '#ffe7a8'; g.fillRect(-3, -12, 6, 28); g.fillRect(-10, -2, 20, 5);
-      g.strokeStyle = '#ffe7a8'; g.lineWidth = 1.4;
-      g.beginPath(); g.arc(-5, -14, 4, Math.PI, 0); g.arc(5, -14, 4, Math.PI, 0); g.stroke();
-    } else {
-      g.shadowColor = '#6ef3ff'; g.shadowBlur = 18;
-      g.fillStyle = '#ffd884'; g.beginPath();
-      for(let i = 0; i < 10; i++){
-        const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 6 : 13;
-        i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    for(let i = 0; i < S.foods.length; i++){
+      const f = S.foods[i], cx = f.x * CELL + CELL / 2, cy = f.y * CELL + CELL / 2;
+      const pulse = 1 + Math.sin(now * .006 + f.phase) * .08;
+      g.save(); g.translate(cx, cy); g.scale(pulse, pulse);
+      if(f.type === 'gift'){
+        g.shadowColor = '#ffd884'; g.shadowBlur = 14;
+        g.fillStyle = '#e8455e'; g.fillRect(-10, -8, 20, 18);
+        g.fillStyle = '#ff9f6b'; g.fillRect(-12, -12, 24, 6);
+        g.fillStyle = '#ffe7a8'; g.fillRect(-3, -12, 6, 28); g.fillRect(-10, -2, 20, 5);
+        g.strokeStyle = '#ffe7a8'; g.lineWidth = 1.4;
+        g.beginPath(); g.arc(-5, -14, 4, Math.PI, 0); g.arc(5, -14, 4, Math.PI, 0); g.stroke();
+      } else if(f.type === 'candy'){
+        g.shadowColor = '#ff7ad9'; g.shadowBlur = 14;
+        g.lineCap = 'round'; g.strokeStyle = '#fff5ee'; g.lineWidth = 6;
+        g.beginPath(); g.moveTo(-7, 11); g.lineTo(-7, -5);
+        g.arc(1, -5, 8, Math.PI, 0); g.lineTo(9, 6); g.stroke();
+        g.strokeStyle = '#ff4d6d'; g.lineWidth = 6; g.setLineDash([4, 5]);
+        g.beginPath(); g.moveTo(-7, 11); g.lineTo(-7, -5);
+        g.arc(1, -5, 8, Math.PI, 0); g.lineTo(9, 6); g.stroke();
+        g.setLineDash([]);
+      } else if(f.type === 'ginger'){
+        g.shadowColor = '#ffb46b'; g.shadowBlur = 12;
+        g.fillStyle = '#b9773f';
+        g.beginPath(); g.arc(0, -8, 5.5, 0, Math.PI * 2); g.fill();
+        roundRect(-6, -3, 12, 13, 4); g.fill();
+        g.strokeStyle = '#b9773f'; g.lineWidth = 4; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(-5, 0); g.lineTo(-11, 5); g.moveTo(5, 0); g.lineTo(11, 5);
+        g.moveTo(-3, 9); g.lineTo(-6, 14); g.moveTo(3, 9); g.lineTo(6, 14); g.stroke();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(-2, -9, 1.2, 0, 6.28); g.arc(2, -9, 1.2, 0, 6.28); g.fill();
+      } else {
+        g.shadowColor = '#6ef3ff'; g.shadowBlur = 18;
+        g.fillStyle = '#ffd884'; g.beginPath();
+        for(let k = 0; k < 10; k++){
+          const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 6 : 13;
+          k ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        g.closePath(); g.fill();
       }
-      g.closePath(); g.fill();
+      g.restore();
     }
-    g.restore();
   }
   function drawSnake(){
     for(let i = S.snake.length - 1; i >= 0; i--){
@@ -1599,6 +1628,7 @@ body.tree-full .full-bar{display:flex}
   function loop(now){
     if(!S.running) return;
     const dt = Math.min(80, now - S.last); S.last = now;
+    if(S.comboT > 0){ S.comboT -= dt; if(S.comboT <= 0 && S.combo){ S.combo = 0; hud(); } }
     S.acc += dt;
     while(S.acc >= S.step){
       S.acc -= S.step;
@@ -1608,18 +1638,20 @@ body.tree-full .full-bar{display:flex}
                    S.snake.some((s, i) => i < S.snake.length - 1 && s.x === head.x && s.y === head.y);
       if(dead){ finish(); return; }
       S.snake.unshift(head);
-      if(S.food && head.x === S.food.x && head.y === S.food.y){
-        const pts = S.food.type === 'star' ? 25 : 10;
-        S.score += pts;
-        if(S.food.type === 'gift'){
-          S.gifts++;
-          if(S.gifts % 5 === 0 && window.__xmas){
-            window.__xmas.burst(window.innerWidth * .5, window.innerHeight * .3, 26, ['#ffd884','#6ef3ff','#ff7ad9']);
-            window.__xmas.toast('✦ 已为圣诞树点亮一波烟花');
-          }
+      const idx = S.foods.findIndex(f => f.x === head.x && f.y === head.y);
+      if(idx >= 0){
+        const eaten = S.foods.splice(idx, 1)[0];
+        const base = { gift:10, candy:15, ginger:20, star:25 }[eaten.type] || 10;
+        S.combo = Math.min(S.combo + 1, 20);
+        S.comboT = 2400;
+        S.score += base + Math.min(S.combo - 1, 10);
+        S.eaten++;
+        if(S.eaten % 5 === 0 && window.__xmas){
+          window.__xmas.burst(window.innerWidth * .5, window.innerHeight * .3, 26, ['#ffd884','#6ef3ff','#ff7ad9']);
+          window.__xmas.toast('✦ 连吃 ' + S.eaten + ' 份，圣诞树为你放烟花');
         }
-        S.step = Math.max(72, S.step - 2);
-        placeFood(); hud();
+        S.step = Math.max(92, S.step - 1.5);
+        spawnFood(); hud();
       } else {
         S.snake.pop();
       }
@@ -1628,7 +1660,7 @@ body.tree-full .full-bar{display:flex}
     requestAnimationFrame(loop);
   }
   S.snake = [{x:7,y:6},{x:6,y:6},{x:5,y:6}];
-  placeFood(); hud(); draw();
+  fillFoods(); hud(); draw();
 })();
 </script>
 </body>
